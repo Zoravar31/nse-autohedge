@@ -1,0 +1,70 @@
+1. How the system works
+Think of it as a team of 4 AI analysts who pass work to each other in sequence:
+Your Task
+   │
+   ▼
+┌─────────────────────────────────────────────────────┐
+│  DIRECTOR AGENT                                     │
+│  "What stocks? What's the thesis?"                  │
+│  → Reads your task, fetches live NSE prices,        │
+│    builds a market view for each stock              │
+└──────────────────────┬──────────────────────────────┘
+                       │ passes thesis
+                       ▼
+┌─────────────────────────────────────────────────────┐
+│  QUANT AGENT                                        │
+│  "Does the data support it?"                        │
+│  → Fetches price history, checks RSI/MACD/moving    │
+│    averages, scores the technical setup 0–1         │
+└──────────────────────┬──────────────────────────────┘
+                       │ passes quant score
+                       ▼
+┌─────────────────────────────────────────────────────┐
+│  RISK AGENT                                         │
+│  "How much to buy? Where's the stop loss?"          │
+│  → Sizes the position relative to your portfolio,   │
+│    sets stop loss and target price                  │
+└──────────────────────┬──────────────────────────────┘
+                       │ passes risk params
+                       ▼
+┌─────────────────────────────────────────────────────┐
+│  EXECUTION AGENT                                    │
+│  "Place the order"                                  │
+│  → Calls place_nse_order() with exact qty,          │
+│    price, stop loss — paper or live via Kite        │
+└─────────────────────────────────────────────────────┘
+The data flow in plain English:
+
+yfinance fetches live NSE prices (the .NS suffix routes to NSE)
+Each agent is just a GPT-4o-mini API call with a specialised system prompt
+Tools (like get_nse_quote) are Python functions the AI can call mid-conversation
+Paper trades write to logs/paper_trades.csv — no money moves
+Live trades call Zerodha's Kite Connect API which places real orders on NSE
+
+
+2. How to add more stocks
+Open portfolio_analyser.py, find the HOLDINGS list at the top, and add any NSE-listed stock:
+pythonHOLDINGS = [
+    {"symbol": "ICICIBANK",  "qty": 10, "avg_buy_price": 1245.00},
+    {"symbol": "BHARTIARTL", "qty": 5,  "avg_buy_price": 1680.00},
+    {"symbol": "ZOMATO",     "qty": 50, "avg_buy_price": 215.00},
+    {"symbol": "M&M",        "qty": 4,  "avg_buy_price": 1890.00},
+    {"symbol": "LT",         "qty": 3,  "avg_buy_price": 3400.00},
+    {"symbol": "MAZDOCK",    "qty": 2,  "avg_buy_price": 2100.00},
+    {"symbol": "BEL",        "qty": 30, "avg_buy_price": 290.00},
+    {"symbol": "HDFCBANK",   "qty": 8,  "avg_buy_price": 1650.00},
+    {"symbol": "HINDZINC",   "qty": 15, "avg_buy_price": 485.00},
+    {"symbol": "VBL",        "qty": 10, "avg_buy_price": 530.00},
+
+    # ── Add new stocks here ──────────────────────────────
+    {"symbol": "RELIANCE",   "qty": 5,  "avg_buy_price": 1280.00},
+    {"symbol": "TCS",        "qty": 3,  "avg_buy_price": 3750.00},
+    {"symbol": "TITAN",      "qty": 8,  "avg_buy_price": 3200.00},
+]
+Rules for the symbol name:
+
+Use the exact NSE ticker — same as what you see on Zerodha or NSE website
+No .NS suffix needed (the code adds it automatically)
+avg_buy_price is optional — set to 0 if you just want analysis without P&L tracking
+
+If you're unsure of the ticker, check nseindia.com or your Zerodha holdings page.

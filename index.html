@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NSE AutoHedge — Autonomous AI Trading for Indian Markets</title>
+<style>
+  /* ── Design tokens ─────────────────────────────────────── */
+  :root {
+    --ink:        #0d1117;
+    --ink-muted:  #4b5563;
+    --ink-faint:  #9ca3af;
+    --surface:    #ffffff;
+    --surface-2:  #f8fafc;
+    --surface-3:  #f1f5f9;
+    --border:     #e2e8f0;
+    --saffron:    #f97316;
+    --saffron-dk: #c2410c;
+    --green:      #16a34a;
+    --red:        #dc2626;
+    --amber:      #d97706;
+    --blue:       #2563eb;
+    --mono:       'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+    --sans:       'Inter', system-ui, -apple-system, sans-serif;
+    --radius:     8px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--surface);
+    color: var(--ink);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Nav ───────────────────────────────────────────────── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 5vw;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px;
+  }
+  .nav-logo {
+    font-weight: 700; font-size: 16px; letter-spacing: -0.3px;
+    display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink);
+  }
+  .nav-logo .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--saffron); display: inline-block; }
+  .nav-links { display: flex; gap: 28px; }
+  .nav-links a { font-size: 14px; color: var(--ink-muted); text-decoration: none; transition: color 0.15s; }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-cta {
+    background: var(--ink); color: white; padding: 8px 18px;
+    border-radius: var(--radius); font-size: 14px; font-weight: 500;
+    text-decoration: none; transition: background 0.15s;
+  }
+  .nav-cta:hover { background: #1e293b; }
+
+  /* ── Hero ──────────────────────────────────────────────── */
+  .hero {
+    padding: 96px 5vw 80px;
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--saffron); margin-bottom: 20px;
+  }
+  .hero-eyebrow::before {
+    content: ''; width: 24px; height: 2px; background: var(--saffron);
+  }
+
+  h1 {
+    font-size: clamp(32px, 4vw, 52px);
+    font-weight: 800; line-height: 1.12;
+    letter-spacing: -1.5px; color: var(--ink);
+    margin-bottom: 20px;
+  }
+  h1 em { font-style: normal; color: var(--saffron); }
+
+  .hero-sub {
+    font-size: 18px; color: var(--ink-muted); line-height: 1.65;
+    margin-bottom: 36px; max-width: 480px;
+  }
+
+  .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .btn-primary {
+    background: var(--saffron); color: white;
+    padding: 12px 24px; border-radius: var(--radius);
+    font-size: 15px; font-weight: 600; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn-primary:hover { background: var(--saffron-dk); transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: var(--surface-3); color: var(--ink);
+    padding: 12px 24px; border-radius: var(--radius);
+    font-size: 15px; font-weight: 500; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: background 0.15s;
+  }
+  .btn-secondary:hover { background: var(--border); }
+
+  /* ── Terminal card ──────────────────────────────────────── */
+  .terminal {
+    background: #0d1117;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.18), 0 0 0 1px rgba(255,255,255,0.06);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .terminal-bar {
+    background: #161b22;
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid #30363d;
+  }
+  .terminal-bar .dot {
+    width: 12px; height: 12px; border-radius: 50%;
+  }
+  .dot-red { background: #ff5f57; }
+  .dot-yellow { background: #febc2e; }
+  .dot-green { background: #28c840; }
+  .terminal-title { margin-left: auto; font-size: 11px; color: #6e7681; font-family: var(--sans); }
+  .terminal-body { padding: 20px 20px 24px; line-height: 1.8; }
+
+  .t-dim    { color: #6e7681; }
+  .t-green  { color: #3fb950; }
+  .t-yellow { color: #d29922; }
+  .t-blue   { color: #79c0ff; }
+  .t-orange { color: #ffa657; }
+  .t-white  { color: #e6edf3; }
+  .t-red    { color: #f85149; }
+
+  /* ── Stats strip ──────────────────────────────────────────*/
+  .stats-strip {
+    background: var(--surface-3);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 32px 5vw;
+  }
+  .stats-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+  }
+  .stat {
+    padding: 0 32px;
+    border-right: 1px solid var(--border);
+  }
+  .stat:first-child { padding-left: 0; }
+  .stat:last-child { border-right: none; }
+  .stat-val { font-size: 32px; font-weight: 800; letter-spacing: -1px; color: var(--ink); }
+  .stat-val span { color: var(--saffron); }
+  .stat-label { font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
+
+  /* ── Section commons ────────────────────────────────────── */
+  section { padding: 80px 5vw; }
+  .section-inner { max-width: 1100px; margin: 0 auto; }
+  .section-tag {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--saffron); margin-bottom: 12px;
+  }
+  h2 {
+    font-size: clamp(24px, 3vw, 38px); font-weight: 800;
+    letter-spacing: -0.8px; line-height: 1.2; margin-bottom: 16px;
+  }
+  .section-sub { font-size: 17px; color: var(--ink-muted); max-width: 560px; margin-bottom: 48px; }
+
+  /* ── Pipeline ───────────────────────────────────────────── */
+  .pipeline {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+    border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  }
+  .pipe-step {
+    padding: 28px 24px;
+    border-right: 1px solid var(--border);
+    position: relative;
+  }
+  .pipe-step:last-child { border-right: none; }
+  .pipe-num {
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    color: var(--saffron); margin-bottom: 12px; letter-spacing: 0.05em;
+  }
+  .pipe-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .pipe-desc { font-size: 13px; color: var(--ink-muted); line-height: 1.55; }
+  .pipe-arrow {
+    position: absolute; right: -10px; top: 50%;
+    transform: translateY(-50%);
+    width: 20px; height: 20px;
+    background: var(--saffron);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: white;
+    z-index: 1;
+  }
+  .pipe-step:last-child .pipe-arrow { display: none; }
+
+  /* ── Features grid ──────────────────────────────────────── */
+  .features-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
+    background: var(--border); border-radius: 12px; overflow: hidden;
+  }
+  .feature {
+    background: var(--surface);
+    padding: 28px 24px;
+  }
+  .feature-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--surface-3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; margin-bottom: 14px;
+  }
+  .feature-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .feature-desc { font-size: 13px; color: var(--ink-muted); line-height: 1.6; }
+
+  /* ── Code block ─────────────────────────────────────────── */
+  .code-section { background: var(--surface-2); }
+  .code-tabs { display: flex; gap: 2px; margin-bottom: 0; }
+  .code-tab {
+    padding: 8px 16px; font-size: 13px; font-weight: 500;
+    background: var(--border); border-radius: 6px 6px 0 0;
+    cursor: pointer; color: var(--ink-muted); border: none;
+    transition: background 0.1s;
+  }
+  .code-tab.active { background: #0d1117; color: #e6edf3; }
+  .code-block {
+    background: #0d1117; border-radius: 0 8px 8px 8px;
+    padding: 24px; overflow-x: auto;
+    font-family: var(--mono); font-size: 13px; line-height: 1.8;
+    display: none;
+  }
+  .code-block.active { display: block; }
+
+  /* ── Install steps ───────────────────────────────────────── */
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  .step-list { display: flex; flex-direction: column; gap: 24px; }
+  .step-item { display: flex; gap: 16px; }
+  .step-num {
+    flex-shrink: 0;
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--saffron); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+  }
+  .step-content {}
+  .step-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .step-desc { font-size: 13px; color: var(--ink-muted); }
+  code {
+    font-family: var(--mono); font-size: 12px;
+    background: var(--surface-3); padding: 2px 6px;
+    border-radius: 4px; color: var(--saffron-dk);
+  }
+
+  /* ── Warning banner ──────────────────────────────────────── */
+  .disclaimer {
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    font-size: 13px;
+    color: #78350f;
+    display: flex; gap: 12px; align-items: flex-start;
+    margin-top: 32px;
+  }
+  .disclaimer-icon { font-size: 18px; flex-shrink: 0; }
+
+  /* ── Footer ─────────────────────────────────────────────── */
+  footer {
+    background: var(--ink);
+    color: #6e7681;
+    padding: 40px 5vw;
+  }
+  .footer-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .footer-logo { color: white; font-weight: 700; font-size: 15px; }
+  .footer-links { display: flex; gap: 24px; }
+  .footer-links a { color: #6e7681; text-decoration: none; font-size: 13px; transition: color 0.15s; }
+  .footer-links a:hover { color: white; }
+  .footer-copy { font-size: 12px; margin-top: 24px; padding-top: 24px; border-top: 1px solid #30363d; text-align: center; }
+
+  /* ── Ticker tape ─────────────────────────────────────────── */
+  .ticker-wrap { overflow: hidden; background: var(--ink); padding: 10px 0; }
+  .ticker-track {
+    display: flex; gap: 40px;
+    animation: ticker 30s linear infinite;
+    width: max-content;
+  }
+  .ticker-item {
+    font-family: var(--mono); font-size: 12px; color: #6e7681;
+    white-space: nowrap; display: flex; gap: 8px;
+  }
+  .ticker-item .up   { color: #3fb950; }
+  .ticker-item .down { color: #f85149; }
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* ── Responsive ──────────────────────────────────────────── */
+  @media (max-width: 768px) {
+    .hero { grid-template-columns: 1fr; gap: 40px; padding: 60px 5vw 48px; }
+    .stats-inner { grid-template-columns: repeat(2, 1fr); gap: 24px; }
+    .stat { border-right: none; padding: 0; }
+    .pipeline { grid-template-columns: 1fr; }
+    .pipe-step { border-right: none; border-bottom: 1px solid var(--border); }
+    .pipe-arrow { display: none; }
+    .features-grid { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .footer-inner { flex-direction: column; gap: 16px; text-align: center; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ticker-track { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Ticker tape -->
+<div class="ticker-wrap" aria-hidden="true">
+  <div class="ticker-track" id="ticker">
+    <span class="ticker-item">RELIANCE.NS <span class="up">▲ 2.34%</span></span>
+    <span class="ticker-item">TCS.NS <span class="down">▼ 0.87%</span></span>
+    <span class="ticker-item">HDFCBANK.NS <span class="up">▲ 1.12%</span></span>
+    <span class="ticker-item">ICICIBANK.NS <span class="up">▲ 1.89%</span></span>
+    <span class="ticker-item">INFY.NS <span class="down">▼ 0.45%</span></span>
+    <span class="ticker-item">BHARTIARTL.NS <span class="up">▲ 3.21%</span></span>
+    <span class="ticker-item">ZOMATO.NS <span class="up">▲ 2.67%</span></span>
+    <span class="ticker-item">M&M.NS <span class="up">▲ 1.54%</span></span>
+    <span class="ticker-item">LT.NS <span class="down">▼ 0.23%</span></span>
+    <span class="ticker-item">MAZDOCK.NS <span class="up">▲ 4.11%</span></span>
+    <span class="ticker-item">BEL.NS <span class="up">▲ 0.98%</span></span>
+    <span class="ticker-item">HINDZINC.NS <span class="down">▼ 1.32%</span></span>
+    <span class="ticker-item">NIFTY 50 <span class="up">▲ 0.74%</span></span>
+    <span class="ticker-item">BANKNIFTY <span class="up">▲ 1.03%</span></span>
+    <!-- duplicated for seamless loop -->
+    <span class="ticker-item">RELIANCE.NS <span class="up">▲ 2.34%</span></span>
+    <span class="ticker-item">TCS.NS <span class="down">▼ 0.87%</span></span>
+    <span class="ticker-item">HDFCBANK.NS <span class="up">▲ 1.12%</span></span>
+    <span class="ticker-item">ICICIBANK.NS <span class="up">▲ 1.89%</span></span>
+    <span class="ticker-item">INFY.NS <span class="down">▼ 0.45%</span></span>
+    <span class="ticker-item">BHARTIARTL.NS <span class="up">▲ 3.21%</span></span>
+    <span class="ticker-item">ZOMATO.NS <span class="up">▲ 2.67%</span></span>
+    <span class="ticker-item">M&M.NS <span class="up">▲ 1.54%</span></span>
+    <span class="ticker-item">LT.NS <span class="down">▼ 0.23%</span></span>
+    <span class="ticker-item">MAZDOCK.NS <span class="up">▲ 4.11%</span></span>
+    <span class="ticker-item">BEL.NS <span class="up">▲ 0.98%</span></span>
+    <span class="ticker-item">HINDZINC.NS <span class="down">▼ 1.32%</span></span>
+    <span class="ticker-item">NIFTY 50 <span class="up">▲ 0.74%</span></span>
+    <span class="ticker-item">BANKNIFTY <span class="up">▲ 1.03%</span></span>
+  </div>
+</div>
+
+<!-- Nav -->
+<nav>
+  <a class="nav-logo" href="#">
+    <span class="dot"></span>
+    NSE AutoHedge
+  </a>
+  <div class="nav-links">
+    <a href="#how-it-works">How it works</a>
+    <a href="#features">Features</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/Zoravar31/nse-autohedge">GitHub</a>
+  </div>
+  <a class="nav-cta" href="https://github.com/Zoravar31/nse-autohedge">
+    View on GitHub →
+  </a>
+</nav>
+
+<!-- Hero -->
+<div class="hero">
+  <div>
+    <div class="hero-eyebrow">Open Source · NSE India · Paper + Live</div>
+    <h1>Autonomous AI trading for <em>Indian</em> markets</h1>
+    <p class="hero-sub">
+      A 4-agent AI pipeline — Director, Quant, Risk, Execution — built for NSE stocks.
+      Runs in paper mode by default. Connects to Zerodha Kite when you're ready.
+    </p>
+    <div class="hero-actions">
+      <a class="btn-primary" href="https://github.com/Zoravar31/nse-autohedge">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+        Clone on GitHub
+      </a>
+      <a class="btn-secondary" href="#install">
+        Quick install ↓
+      </a>
+    </div>
+  </div>
+
+  <!-- Terminal -->
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="dot dot-red"></div>
+      <div class="dot dot-yellow"></div>
+      <div class="dot dot-green"></div>
+      <span class="terminal-title">portfolio_analyser.py</span>
+    </div>
+    <div class="terminal-body">
+      <div><span class="t-dim">$</span> <span class="t-white">python portfolio_analyser.py</span></div>
+      <div class="t-dim">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</div>
+      <div><span class="t-blue">[1/10]</span> <span class="t-white">Analysing ICICIBANK...</span></div>
+      <div><span class="t-green">  🟢 Bullish</span> <span class="t-dim">|</span> <span class="t-orange">➕ ADD</span> <span class="t-dim">| ₹1,358.50</span></div>
+      <div><span class="t-blue">[2/10]</span> <span class="t-white">Analysing HDFCBANK...</span></div>
+      <div><span class="t-yellow">  🟡 Neutral</span> <span class="t-dim">|</span> <span class="t-white">⏸ HOLD</span> <span class="t-dim">| ₹1,724.30</span></div>
+      <div><span class="t-blue">[3/10]</span> <span class="t-white">Analysing BHARTIARTL...</span></div>
+      <div><span class="t-green">  🟢 Bullish</span> <span class="t-dim">|</span> <span class="t-orange">➕ ADD</span> <span class="t-dim">| ₹1,892.15</span></div>
+      <div><span class="t-blue">[4/10]</span> <span class="t-white">Analysing MAZDOCK...</span></div>
+      <div><span class="t-red">  🔴 Bearish</span> <span class="t-dim">|</span> <span class="t-red">➖ REDUCE</span> <span class="t-dim">| ₹2,148.00</span></div>
+      <div class="t-dim">  ...</div>
+      <div><span class="t-dim">[11/10]</span> <span class="t-white">Generating comparison...</span></div>
+      <div class="t-dim">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</div>
+      <div><span class="t-green">✅ Reports saved:</span></div>
+      <div><span class="t-dim">   HTML: </span><span class="t-blue">outputs/portfolio_report_20260610.html</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Stats strip -->
+<div class="stats-strip">
+  <div class="stats-inner">
+    <div class="stat">
+      <div class="stat-val">4<span>×</span></div>
+      <div class="stat-label">AI agents in the pipeline</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">50<span>+</span></div>
+      <div class="stat-label">NSE stocks supported</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">₹1<span>–3</span></div>
+      <div class="stat-label">Cost per full analysis run</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">0<span>₹</span></div>
+      <div class="stat-label">Real money at risk in paper mode</div>
+    </div>
+  </div>
+</div>
+
+<!-- How it works -->
+<section id="how-it-works">
+  <div class="section-inner">
+    <div class="section-tag">Architecture</div>
+    <h2>4 agents. One decision.</h2>
+    <p class="section-sub">Each agent fetches live NSE data, reasons about it, and hands off to the next — Director to Quant to Risk to Execution.</p>
+
+    <div class="pipeline">
+      <div class="pipe-step">
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-num">01 — DIRECTOR</div>
+        <div class="pipe-title">Thesis Builder</div>
+        <div class="pipe-desc">Identifies NSE tickers from your task, fetches live quotes via yfinance, and builds a market thesis with India-specific context — SEBI rules, FII/DII flows, RBI policy.</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-num">02 — QUANT</div>
+        <div class="pipe-title">Technical Analyst</div>
+        <div class="pipe-desc">Analyses RSI, MACD, 200 DMA, Bollinger Bands, Supertrend and delivery volumes. Outputs a technical score 0–1, key support/resistance levels in ₹.</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-num">03 — RISK</div>
+        <div class="pipe-title">Position Sizer</div>
+        <div class="pipe-desc">Sizes positions at 2–5% of portfolio, sets stop loss and take profit in ₹, calculates risk-reward ratio. Flags concentration and liquidity risks.</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-num">04 — EXECUTION</div>
+        <div class="pipe-title">Order Placer</div>
+        <div class="pipe-desc">Generates Kite Connect order parameters (CNC/MIS, MARKET/LIMIT) and calls <code>place_nse_order()</code> — simulated in paper mode, real in live mode.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section id="features" style="background: var(--surface-2);">
+  <div class="section-inner">
+    <div class="section-tag">Features</div>
+    <h2>Built for Indian markets</h2>
+    <p class="section-sub">Not a US-market system bolted onto NSE. Every prompt, tool, and default is designed for Indian equities.</p>
+
+    <div class="features-grid">
+      <div class="feature">
+        <div class="feature-icon">🛡️</div>
+        <div class="feature-title">Paper mode by default</div>
+        <div class="feature-desc">All orders are simulated and logged to CSV. Zero real money risk until you explicitly flip <code>KITE_PAPER_TRADE=false</code>.</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">📊</div>
+        <div class="feature-title">Live NSE data</div>
+        <div class="feature-desc">yfinance with <code>.NS</code> suffix gives you real-time quotes, OHLCV history, fundamentals and 52-week data for any NSE stock. No API key needed.</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🏦</div>
+        <div class="feature-title">Zerodha Kite Connect</div>
+        <div class="feature-desc">CNC delivery and MIS intraday orders via the official Kite API. Daily login helper generates access tokens automatically each morning.</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🗂️</div>
+        <div class="feature-title">Portfolio analyser</div>
+        <div class="feature-desc">Run analysis on all your holdings at once. Generates a ranked comparison table with direction, conviction, action, target and stop loss for each stock.</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">📄</div>
+        <div class="feature-title">HTML reports</div>
+        <div class="feature-desc">Every portfolio run saves a browser-openable HTML report with P&L tracking, per-stock cards, and an AI portfolio manager summary.</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🇮🇳</div>
+        <div class="feature-title">India-tuned prompts</div>
+        <div class="feature-desc">Agent prompts reference SEBI position limits, circuit breakers, promoter pledge risks, FII/DII flows, RBI rate decisions, and INR/USD exposure.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Install -->
+<section id="install">
+  <div class="section-inner">
+    <div class="section-tag">Get started</div>
+    <h2>Up in 5 minutes</h2>
+
+    <div class="steps">
+      <div class="step-list">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <div class="step-title">Clone the repo</div>
+            <div class="step-desc"><code>git clone https://github.com/Zoravar31/nse-autohedge.git</code> — or download the ZIP from GitHub.</div>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <div class="step-title">Create virtual environment</div>
+            <div class="step-desc"><code>python -m venv venv</code> then activate: <code>venv\Scripts\activate</code> on Windows, <code>source venv/bin/activate</code> on Mac/Linux.</div>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <div class="step-title">Install dependencies</div>
+            <div class="step-desc"><code>pip install -r requirements.txt</code> — installs openai, yfinance, loguru, python-dotenv.</div>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <div class="step-title">Add your OpenAI key</div>
+            <div class="step-desc">Copy <code>.env.example</code> to <code>.env</code> and add your key from <a href="https://platform.openai.com/api-keys" style="color:var(--saffron)">platform.openai.com</a>. ~₹1–3 per run with <code>gpt-4o-mini</code>.</div>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <div class="step-title">Run your first analysis</div>
+            <div class="step-desc"><code>python portfolio_analyser.py</code> — analyses your holdings and opens an HTML report.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Code tabs -->
+      <div>
+        <div class="code-tabs">
+          <button class="code-tab active" onclick="showTab('tab-quote')">Quote</button>
+          <button class="code-tab" onclick="showTab('tab-analyse')">Analyse</button>
+          <button class="code-tab" onclick="showTab('tab-trade')">Trade</button>
+        </div>
+        <div class="code-block active" id="tab-quote">
+<span class="t-dim"># Get live NSE quotes — no API key needed</span>
+<span class="t-white">python examples.py quote</span>
+
+<span class="t-dim">Stock           Price ₹    Day High    Day Low   52W High</span>
+<span class="t-dim">────────────────────────────────────────────────────────</span>
+<span class="t-green">RELIANCE       2,950.10    2,974.55   2,931.20   3,217.90</span>
+<span class="t-green">TCS            3,820.45    3,856.00   3,801.10   4,592.25</span>
+<span class="t-green">INFY           1,610.30    1,628.80   1,598.50   1,741.85</span>
+<span class="t-green">HDFCBANK       1,724.30    1,740.10   1,715.00   1,880.00</span>
+<span class="t-green">AXISBANK       1,089.75    1,102.50   1,081.25   1,339.65</span>
+        </div>
+        <div class="code-block" id="tab-analyse">
+<span class="t-dim"># AI analysis — no order placed</span>
+<span class="t-white">python examples.py analyse</span>
+
+<span class="t-blue">STEP 1/4</span> <span class="t-dim">— Director: building thesis...</span>
+<span class="t-white">HDFCBANK is trading at ₹1,724, near its 200 DMA support
+of ₹1,695. Post-merger integration is 70% complete with
+NIM expected to recover in Q2...</span>
+
+<span class="t-blue">STEP 2/4</span> <span class="t-dim">— Quant [HDFCBANK]...</span>
+<span class="t-white">technical_score: 0.64 | RSI: 56 | MACD: +12.4
+Support: ₹1,680 | Resistance: ₹1,810</span>
+
+<span class="t-blue">STEP 3/4</span> <span class="t-dim">— Risk [HDFCBANK]...</span>
+<span class="t-white">Recommended: 58 shares (₹1,00,000 of ₹5,00,000)
+Stop loss: ₹1,655 | Target: ₹1,900 | RR: 1:2.7</span>
+        </div>
+        <div class="code-block" id="tab-trade">
+<span class="t-dim"># Paper trade — simulated, no real money</span>
+<span class="t-white">python examples.py paper</span>
+
+<span class="t-green">STEP 4/4</span> <span class="t-dim">— Execution [RELIANCE]...</span>
+
+<span class="t-green">[PAPER TRADE]</span> <span class="t-white">BUY 19 × RELIANCE @ ₹2,950.10</span>
+<span class="t-dim">{
+  "order_id": "PAPER-001000",
+  "symbol": "RELIANCE",
+  "transaction_type": "BUY",
+  "quantity": 19,
+  "fill_price": 2950.10,
+  "value_inr": 56051.90,
+  "status": "PAPER_EXECUTED"
+}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      <span class="disclaimer-icon">⚠️</span>
+      <span><strong>Disclaimer:</strong> NSE AutoHedge is an educational and research tool. It is not SEBI-registered investment advice. Paper trade for at least 4 weeks before considering live trading. Past AI analysis performance does not guarantee future results. Always apply your own judgment.</span>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">🇮🇳 NSE AutoHedge</div>
+    <div class="footer-links">
+      <a href="https://github.com/Zoravar31/nse-autohedge">GitHub</a>
+      <a href="https://github.com/Zoravar31/nse-autohedge/issues">Issues</a>
+      <a href="https://github.com/Zoravar31/nse-autohedge/blob/main/LICENSE">MIT License</a>
+      <a href="https://developers.kite.trade/">Kite Connect</a>
+    </div>
+  </div>
+  <div class="footer-inner footer-copy">
+    Built by <a href="https://github.com/Zoravar31" style="color:#e6edf3;text-decoration:none">@Zoravar31</a> · Adapted from <a href="https://github.com/The-Swarm-Corporation/AutoHedge" style="color:#e6edf3;text-decoration:none">AutoHedge</a> by The Swarm Corporation · For educational use only
+  </div>
+</footer>
+
+<script>
+function showTab(id) {
+  document.querySelectorAll('.code-block').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>

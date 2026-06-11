@@ -1,0 +1,19 @@
+# NSE AutoHedge — Python dependencies
+# Install with: pip install -r requirements.txt
+
+# AI — OpenAI directly (no swarms needed)
+openai>=1.30.0
+
+# NSE market data
+yfinance>=0.2.40
+
+# Zerodha Kite Connect (uncomment when ready for live trading)
+# kiteconnect>=5.0.1
+
+# Utilities
+loguru>=0.7.0
+pydantic>=2.0.0
+python-dotenv>=1.0.0
+httpx>=0.27.0
+requests>=2.31.0
+rich>=13.0.0
